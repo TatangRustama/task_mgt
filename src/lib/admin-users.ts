@@ -12,6 +12,7 @@ export const userDetailSelect = {
   role: true,
   opdAdmin: true,
   superAdmin: true,
+  verifikatorBkd: true,
   opdUnitId: true,
   jabatan: true,
   createdAt: true,

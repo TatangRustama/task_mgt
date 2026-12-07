@@ -12,16 +12,18 @@ export function BottomNav({
   isLeader = false,
   opdAdmin = false,
   superAdmin = false,
+  verifikatorBkd = false,
 }: {
   role: Role;
   isLeader?: boolean;
   opdAdmin?: boolean;
   superAdmin?: boolean;
+  verifikatorBkd?: boolean;
 }) {
   const pathname = usePathname();
   const { collapsed, isDesktop } = useSidebar();
-  const items = getNavItems(role, { isLeader, opdAdmin, superAdmin, surface: "footer" });
-  const pinned = (opdAdmin || superAdmin) && role === "personal";
+  const items = getNavItems(role, { isLeader, opdAdmin, superAdmin, verifikatorBkd, surface: "footer" });
+  const pinned = (opdAdmin || superAdmin || verifikatorBkd) && role === "personal";
 
   if (items.length === 0) {
     return null;

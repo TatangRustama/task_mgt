@@ -32,6 +32,7 @@ export type NavOptions = {
   isLeader?: boolean;
   opdAdmin?: boolean;
   superAdmin?: boolean;
+  verifikatorBkd?: boolean;
   surface?: "sidebar" | "footer";
 };
 
@@ -93,6 +94,15 @@ export function getNavGroups(role: Role, options?: NavOptions): AppNavGroup[] {
       groups.push({ id: "pengaturan", label: "PENGATURAN", items: pengaturanNavItems });
     } else if (options?.opdAdmin) {
       groups.push({ id: "administrasi", label: "ADMINISTRASI", items: administrasiNavItems });
+    } else if (options?.verifikatorBkd) {
+      groups.push({
+        id: "administrasi",
+        label: "ADMINISTRASI",
+        items: [
+          { href: "/admin/pegawai", label: "Pegawai", icon: Users },
+          { href: "/admin/unit", label: "Unit Organisasi", icon: Network },
+        ],
+      });
     }
     return groups;
   }

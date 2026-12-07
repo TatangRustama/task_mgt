@@ -275,6 +275,8 @@ export async function getKepatuhanMonitor(filters: KepatuhanFilters, scope: Admi
           id: true,
           name: true,
           parentId: true,
+          atasanMode: true,
+          manualAtasanUnitId: true,
           pimpinanId: true,
           perangkatDaerahNama: true,
         },
@@ -325,6 +327,9 @@ export async function getKepatuhanMonitor(filters: KepatuhanFilters, scope: Admi
   for (const u of users) {
     if (u.unit?.id) unitIdsNeeded.add(u.unit.id);
     if (u.unit?.parentId) parentIdsNeeded.add(u.unit.parentId);
+    if (u.unit?.atasanMode === "manual" && u.unit.manualAtasanUnitId) {
+      parentIdsNeeded.add(u.unit.manualAtasanUnitId);
+    }
   }
 
   const allUnitIds = [...new Set([...unitIdsNeeded, ...parentIdsNeeded])];
@@ -382,10 +387,14 @@ export async function getKepatuhanMonitor(filters: KepatuhanFilters, scope: Admi
     if (ownLeaderId && ownLeaderId !== u.id) {
       return leaderMap.get(ownLeaderId) ?? null;
     }
-    // Jika user adalah pimpinan unit tsb, atasan adalah pimpinan parent unit
-    if (u.unit.parentId) {
-      const parent = unitMap.get(u.unit.parentId);
-      const parentLeaderId = parent?.pimpinanId || actingMap.get(u.unit.parentId) || null;
+    // Jika user adalah pimpinan unit tsb, atasan adalah pimpinan parent / manualAtasanUnit
+    const effectiveParentId =
+      u.unit.atasanMode === "manual" && u.unit.manualAtasanUnitId
+        ? u.unit.manualAtasanUnitId
+        : u.unit.parentId;
+    if (effectiveParentId) {
+      const parent = unitMap.get(effectiveParentId);
+      const parentLeaderId = parent?.pimpinanId || actingMap.get(effectiveParentId) || null;
       if (parentLeaderId && parentLeaderId !== u.id) {
         return leaderMap.get(parentLeaderId) ?? null;
       }

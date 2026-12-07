@@ -41,6 +41,8 @@ export type OrgUser = Pick<User, "id" | "role" | "jabatan" | "unitId"> & {
     pimpinanId: string | null;
     name?: string;
     namaJabatan?: string | null;
+    atasanMode?: "otomatis" | "manual";
+    manualAtasanUnitId?: string | null;
   } | null;
   penugasanSementara?: Array<{
     id: string;
@@ -212,7 +214,16 @@ export const getDbOrgUser = cache(async (userId: string) => {
     where: { id: userId },
     include: {
       unit: {
-        select: { id: true, type: true, parentId: true, pimpinanId: true, name: true, namaJabatan: true },
+        select: {
+          id: true,
+          type: true,
+          parentId: true,
+          pimpinanId: true,
+          name: true,
+          namaJabatan: true,
+          atasanMode: true,
+          manualAtasanUnitId: true,
+        },
       },
       pegawai: { select: { jenis: true, jabatanNama: true, nik: true, nip: true } },
       penugasanSementara: {
@@ -378,7 +389,13 @@ const loadDirectReports = cache(async (userId: string, unitId: string): Promise<
       orderBy: { name: "asc" },
     }),
     prisma.unit.findMany({
-      where: { parentId: unitId },
+      where: {
+        OR: [
+          { parentId: unitId, atasanMode: "otomatis" },
+          { manualAtasanUnitId: unitId, atasanMode: "manual" },
+          { parentId: unitId, atasanMode: "manual", manualAtasanUnitId: null },
+        ],
+      },
       select: {
         id: true,
         name: true,
@@ -447,6 +464,13 @@ const loadDirectReports = cache(async (userId: string, unitId: string): Promise<
   return Array.from(byId.values()).sort(compareByPangkatDesc);
 });
 
+export async function getAutomaticAtasan(user: OrgUser, scope?: LeadershipScope | null): Promise<Atasan | null> {
+  if (scope && scope.kind !== "definitif") {
+    return getAtasanForScope(user, scope);
+  }
+  return loadAutomaticAtasan(user.id, user.unitId ?? "");
+}
+
 export async function getAtasan(user: OrgUser, scope?: LeadershipScope | null): Promise<Atasan | null> {
   if (scope && scope.kind !== "definitif") {
     return getAtasanForScope(user, scope);
@@ -457,10 +481,14 @@ export async function getAtasan(user: OrgUser, scope?: LeadershipScope | null): 
 export async function getAtasanForScope(user: OrgUser, scope: LeadershipScope): Promise<Atasan | null> {
   const pltUnit = await prisma.unit.findUnique({
     where: { id: scope.unitId },
-    select: { id: true, parentId: true, name: true },
+    select: { id: true, parentId: true, atasanMode: true, manualAtasanUnitId: true, name: true },
   });
-  if (!pltUnit?.parentId) return null;
-  return loadAtasanFromParent(user.id, pltUnit.parentId);
+  const effectiveParentId =
+    pltUnit?.atasanMode === "manual" && pltUnit.manualAtasanUnitId
+      ? pltUnit.manualAtasanUnitId
+      : pltUnit?.parentId;
+  if (!effectiveParentId) return null;
+  return loadAtasanFromParent(user.id, effectiveParentId);
 }
 
 const atasanPersonSelect = {
@@ -494,7 +522,7 @@ async function atasanFromPenugasan(unitId: string, unitName: string, userId: str
   });
 }
 
-const loadAtasan = cache(async (userId: string, unitId: string): Promise<Atasan | null> => {
+const loadAutomaticAtasan = cache(async (userId: string, unitId: string): Promise<Atasan | null> => {
   if (!unitId) return null;
   const orgUser = await getDbOrgUser(userId);
   const unit =
@@ -514,9 +542,43 @@ const loadAtasan = cache(async (userId: string, unitId: string): Promise<Atasan 
   return findParentAtasan(userId, unit.parentId);
 });
 
+const loadAtasan = cache(async (userId: string, unitId: string): Promise<Atasan | null> => {
+  if (!unitId) return null;
+  const orgUser = await getDbOrgUser(userId);
+  const unit =
+    orgUser?.unit ??
+    (await prisma.unit.findUnique({
+      where: { id: unitId },
+      select: {
+        id: true,
+        parentId: true,
+        pimpinanId: true,
+        type: true,
+        name: true,
+        atasanMode: true,
+        manualAtasanUnitId: true,
+      },
+    }));
+  if (!unit) return null;
+
+  const definitive = await atasanFromPimpinan(unit.pimpinanId, userId);
+  if (definitive) return definitive;
+  const acting = await atasanFromPenugasan(unit.id, unit.name, userId);
+  if (acting) return acting;
+
+  const effectiveParentId =
+    unit.atasanMode === "manual" && unit.manualAtasanUnitId
+      ? unit.manualAtasanUnitId
+      : unit.parentId;
+  if (!effectiveParentId) return null;
+  return findParentAtasan(userId, effectiveParentId);
+});
+
 type ParentUnitRow = {
   id: string;
   parentId: string | null;
+  atasanMode: "otomatis" | "manual";
+  manualAtasanUnitId: string | null;
   pimpinanId: string | null;
   name: string;
   pimpinan: {
@@ -536,12 +598,17 @@ type ParentUnitRow = {
 
 async function findParentAtasan(userId: string, startParentId: string): Promise<Atasan | null> {
   let currentId: string | null = startParentId;
+  const visited = new Set<string>();
   while (currentId) {
+    if (visited.has(currentId)) break;
+    visited.add(currentId);
     const parent: ParentUnitRow | null = await prisma.unit.findUnique({
       where: { id: currentId },
       select: {
         id: true,
         parentId: true,
+        atasanMode: true,
+        manualAtasanUnitId: true,
         pimpinanId: true,
         name: true,
         pimpinan: { select: atasanPersonSelect },
@@ -553,7 +620,10 @@ async function findParentAtasan(userId: string, startParentId: string): Promise<
     }
     const parentActing = await atasanFromPenugasan(parent.id, parent.name, userId);
     if (parentActing) return parentActing;
-    currentId = parent.parentId;
+    currentId =
+      parent.atasanMode === "manual" && parent.manualAtasanUnitId
+        ? parent.manualAtasanUnitId
+        : parent.parentId;
   }
   return null;
 }

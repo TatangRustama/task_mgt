@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/layout/PageMain";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { UnitAtasanPanel } from "@/components/admin/UnitAtasanPanel";
 import { deriveNamaJabatan } from "@/lib/jabatan-display";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +24,8 @@ export type OrgUnit = {
   perangkatDaerahNama: string | null;
   pimpinanName: string | null;
   pegawaiCount: number;
+  atasanMode: "otomatis" | "manual";
+  manualAtasanUnitId: string | null;
 };
 
 type TreeNode = OrgUnit & { children: TreeNode[] };
@@ -69,6 +72,8 @@ function buildForest(units: OrgUnit[]): TreeNode[] {
       perangkatDaerahNama: group.label,
       pimpinanName: null,
       pegawaiCount: 0,
+      atasanMode: "otomatis",
+      manualAtasanUnitId: null,
       children: group.children,
     }));
 }
@@ -173,7 +178,13 @@ function DetailField({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function UnitOrganisasiBrowser({ units }: { units: OrgUnit[] }) {
+export function UnitOrganisasiBrowser({
+  units,
+  canManageAtasan = false,
+}: {
+  units: OrgUnit[];
+  canManageAtasan?: boolean;
+}) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState("");
@@ -182,22 +193,44 @@ export function UnitOrganisasiBrowser({ units }: { units: OrgUnit[] }) {
   const [syncMessage, setSyncMessage] = useState("");
   const [syncError, setSyncError] = useState(false);
   const [jabatanOverrides, setJabatanOverrides] = useState<Record<string, string>>({});
+  const [atasanOverrides, setAtasanOverrides] = useState<
+    Record<string, { atasanMode: "otomatis" | "manual"; manualAtasanUnitId: string | null }>
+  >({});
   const [draftJabatan, setDraftJabatan] = useState("");
   const [savingJabatan, setSavingJabatan] = useState(false);
   const [jabatanSaved, setJabatanSaved] = useState(false);
 
   const effectiveUnits = useMemo(
     () =>
-      units.map((u) =>
-        jabatanOverrides[u.id] !== undefined
-          ? { ...u, namaJabatan: jabatanOverrides[u.id] }
-          : u,
-      ),
-    [units, jabatanOverrides],
+      units.map((u) => {
+        const nextJabatan = jabatanOverrides[u.id];
+        const nextAtasan = atasanOverrides[u.id];
+        if (nextJabatan === undefined && nextAtasan === undefined) return u;
+        return {
+          ...u,
+          ...(nextJabatan !== undefined ? { namaJabatan: nextJabatan } : {}),
+          ...(nextAtasan ?? {}),
+        };
+      }),
+    [units, jabatanOverrides, atasanOverrides],
   );
+  const unitById = useMemo(() => new Map(effectiveUnits.map((u) => [u.id, u])), [effectiveUnits]);
   const forest = useMemo(() => buildForest(effectiveUnits), [effectiveUnits]);
   const foldedQuery = query.trim().toLowerCase();
   const selected = effectiveUnits.find((unit) => unit.id === selectedId) ?? null;
+  const automaticLeaderName = useMemo(() => {
+    if (!selected?.parentId) return null;
+    let currId: string | null = selected.parentId;
+    const visited = new Set<string>();
+    while (currId && !visited.has(currId)) {
+      visited.add(currId);
+      const u = unitById.get(currId);
+      if (!u) break;
+      if (u.pimpinanName) return `${u.pimpinanName} (${u.name})`;
+      currId = u.parentId;
+    }
+    return null;
+  }, [selected, unitById]);
   const childCount = selected ? effectiveUnits.filter((unit) => unit.parentId === selected.id).length : 0;
   const perangkatDaerahCount = new Set(
     effectiveUnits.map((unit) => unit.perangkatDaerahId).filter((id): id is string => Boolean(id)),
@@ -326,6 +359,37 @@ export function UnitOrganisasiBrowser({ units }: { units: OrgUnit[] }) {
                 label="Anggota"
                 value={`${selected.pegawaiCount} pegawai · ${childCount} unit di bawahnya`}
               />
+              <div className="sm:col-span-2">
+                <UnitAtasanPanel
+                  key={`${selected.id}-${selected.atasanMode}-${selected.manualAtasanUnitId ?? ""}`}
+                  unitId={selected.id}
+                  unitType={selected.type}
+                  unitEselonId={selected.eselonId}
+                  parentName={selected.parentName}
+                  automaticLeaderName={automaticLeaderName}
+                  initialMode={selected.atasanMode}
+                  initialManualUnitId={selected.manualAtasanUnitId}
+                  allUnits={effectiveUnits.map((u) => ({
+                    id: u.id,
+                    name: u.name,
+                    type: u.type,
+                    eselonId: u.eselonId,
+                    perangkatDaerahNama: u.perangkatDaerahNama,
+                    pimpinanName: u.pimpinanName,
+                  }))}
+                  canManage={canManageAtasan}
+                  onSaved={(result) => {
+                    setAtasanOverrides((prev) => ({
+                      ...prev,
+                      [selected.id]: {
+                        atasanMode: result.atasanMode,
+                        manualAtasanUnitId: result.manualAtasanUnitId,
+                      },
+                    }));
+                    router.refresh();
+                  }}
+                />
+              </div>
             </div>
           ) : (
             <p className="text-on-surface-variant">Pilih satu unit untuk melihat detailnya.</p>

@@ -77,12 +77,14 @@ export function PegawaiDetailDialog({
   onOpenChange,
   onChanged,
   canSync = false,
+  canMutatePegawai = true,
 }: {
   pegawaiId: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onChanged: (message: string) => void;
   canSync?: boolean;
+  canMutatePegawai?: boolean;
 }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -302,7 +304,7 @@ export function PegawaiDetailDialog({
                       </div>
 
                       {detail.userId ? (
-                        <PenugasanPanel userId={detail.userId} />
+                        canMutatePegawai ? <PenugasanPanel userId={detail.userId} /> : null
                       ) : (
                         <p className="text-sm text-on-surface-variant">
                           Pegawai ini belum punya akun, sehingga belum dapat ditunjuk sebagai Plt atau Plh.
@@ -406,7 +408,7 @@ export function PegawaiDetailDialog({
                       </Button>
                     </div>
                   </div>
-                ) : (
+                ) : canMutatePegawai ? (
                   <div className="flex flex-wrap gap-2 pb-4">
                     {canSync && detail.jenis === "asn" ? (
                       <Button
@@ -461,7 +463,7 @@ export function PegawaiDetailDialog({
                       </Button>
                     </div>
                   </div>
-                )}
+                ) : null}
               </div>
             ) : null}
           </DialogContent>

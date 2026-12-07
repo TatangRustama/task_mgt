@@ -14,15 +14,17 @@ export function SideNav({
   isLeader = false,
   opdAdmin = false,
   superAdmin = false,
+  verifikatorBkd = false,
 }: {
   role: Role;
   isLeader?: boolean;
   opdAdmin?: boolean;
   superAdmin?: boolean;
+  verifikatorBkd?: boolean;
 }) {
   const pathname = usePathname();
   const { collapsed, drawer, isDesktop, closeDrawer } = useSidebar();
-  const groups = getNavGroups(role, { isLeader, opdAdmin, superAdmin, surface: "sidebar" });
+  const groups = getNavGroups(role, { isLeader, opdAdmin, superAdmin, verifikatorBkd, surface: "sidebar" });
   const shown = isDesktop ? !collapsed : drawer;
 
   return (

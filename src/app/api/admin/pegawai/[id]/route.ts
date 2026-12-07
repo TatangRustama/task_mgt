@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { softDeletePegawai } from "@/lib/admin-pegawai";
 import { getAdminScope, pegawaiRecordInScope, ADMIN_SCOPE_MISSING, unitIdInScope } from "@/lib/admin-scope";
 import { prisma } from "@/lib/prisma";
-import { isPrivilegedRole } from "@/lib/roles";
+import { hasSuperAdminAccess, isAppAdmin, isPrivilegedRole } from "@/lib/roles";
 import { requireUser } from "@/lib/session";
 
 const pegawaiDetailSelect = {
@@ -79,6 +79,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const actor = await requireUser(["super_admin", "admin"]);
+  if (!hasSuperAdminAccess(actor) && !isAppAdmin(actor.role) && !actor.opdAdmin) {
+    return NextResponse.json({ error: "Anda tidak memiliki izin mengubah data pegawai" }, { status: 403 });
+  }
   const scope = await getAdminScope(actor);
   if (!scope.unrestricted && scope.unitIds.length === 0) {
     return NextResponse.json({ error: ADMIN_SCOPE_MISSING }, { status: 403 });
@@ -162,6 +165,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const actor = await requireUser(["super_admin", "admin"]);
+  if (!hasSuperAdminAccess(actor) && !isAppAdmin(actor.role) && !actor.opdAdmin) {
+    return NextResponse.json({ error: "Anda tidak memiliki izin menghapus pegawai" }, { status: 403 });
+  }
   const scope = await getAdminScope(actor);
   if (!scope.unrestricted && scope.unitIds.length === 0) {
     return NextResponse.json({ error: ADMIN_SCOPE_MISSING }, { status: 403 });

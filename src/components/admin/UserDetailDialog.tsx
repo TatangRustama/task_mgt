@@ -31,6 +31,7 @@ export type UserDetail = {
   role: UserRole;
   opdAdmin: boolean;
   superAdmin: boolean;
+  verifikatorBkd: boolean;
   opdUnitId: string | null;
   opdUnit: { id: string; name: string } | null;
   jabatan: "kepala_kantor" | "kepala_bidang" | "kepala_sub_bidang" | "pelaksana" | null;
@@ -79,6 +80,7 @@ export function UserDetailDialog({
   const [role, setRole] = useState<UserRole>("personal");
   const [opdAdmin, setOpdAdmin] = useState(false);
   const [superAdmin, setSuperAdmin] = useState(false);
+  const [verifikatorBkd, setVerifikatorBkd] = useState(false);
   const [opdUnitId, setOpdUnitId] = useState("");
   const [opdScope, setOpdScope] = useState<OpdScope | null>(null);
   const [password, setPassword] = useState("");
@@ -127,6 +129,7 @@ export function UserDetailDialog({
     setRole(detail.role);
     setOpdAdmin(detail.opdAdmin);
     setSuperAdmin(detail.superAdmin);
+    setVerifikatorBkd(detail.verifikatorBkd);
     setOpdUnitId(detail.opdUnitId || opdScope?.chain.at(-1) || "");
     setError("");
     setPanel("edit");
@@ -144,6 +147,7 @@ export function UserDetailDialog({
     if (!detail) return;
     const grantOpd = role === "personal" && opdAdmin;
     const grantSuper = role === "personal" && superAdmin;
+    const grantVerifikatorBkd = role === "personal" && verifikatorBkd;
     if (grantOpd && !grantSuper && !opdUnitId) {
       setError("Pilih unit organisasi yang dikelola");
       return;
@@ -159,6 +163,7 @@ export function UserDetailDialog({
         username: detail.nip,
         opdAdmin: grantOpd,
         superAdmin: grantSuper,
+        verifikatorBkd: grantVerifikatorBkd,
         opdUnitId: grantOpd && !grantSuper ? opdUnitId : null,
       }),
     });
@@ -295,6 +300,20 @@ export function UserDetailDialog({
                   <span className="font-medium text-on-surface">Super Admin</span>
                   <span className="mt-1 block text-on-surface-variant">
                     Menambahkan role Super Admin pada NIP ini. Menu pengguna di footer, Super Admin di sidebar.
+                  </span>
+                </span>
+              </label>
+              <label className="flex items-start gap-3 rounded-lg border border-outline-variant px-3 py-3 text-sm">
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={verifikatorBkd}
+                  onChange={(event) => setVerifikatorBkd(event.target.checked)}
+                />
+                <span>
+                  <span className="font-medium text-on-surface">Verifikator BKD</span>
+                  <span className="mt-1 block text-on-surface-variant">
+                    Dapat menetapkan atasan penilai (otomatis atau manual) untuk unit organisasi di menu Unit Organisasi.
                   </span>
                 </span>
               </label>

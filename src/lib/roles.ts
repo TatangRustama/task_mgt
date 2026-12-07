@@ -65,9 +65,13 @@ export function hasSuperAdminAccess(user: { role: Role; superAdmin?: boolean }) 
   return isSuperAdmin(user.role) || Boolean(user.superAdmin);
 }
 
-export function canAccessAdminConsole(role: Role, opdAdmin = false, superAdmin = false) {
+export function canManageAtasanPenilai(user: { role: Role; superAdmin?: boolean; verifikatorBkd?: boolean }) {
+  return hasSuperAdminAccess(user) || Boolean(user.verifikatorBkd);
+}
+
+export function canAccessAdminConsole(role: Role, opdAdmin = false, superAdmin = false, verifikatorBkd = false) {
   const value = coerceRole(role);
-  return value === "super_admin" || superAdmin || value === "admin" || opdAdmin;
+  return value === "super_admin" || superAdmin || value === "admin" || opdAdmin || verifikatorBkd;
 }
 
 export function canManageNonAsn(role: Role) {
@@ -88,17 +92,27 @@ export function isPrivilegedRole(role: Role) {
   return value === "super_admin" || value === "admin";
 }
 
-export function hasAllowedRole(userRole: Role, allowed: Role[], opdAdmin = false, superAdmin = false) {
+export function hasAllowedRole(
+  userRole: Role,
+  allowed: Role[],
+  opdAdmin = false,
+  superAdmin = false,
+  verifikatorBkd = false,
+) {
   if (allowed.includes(coerceRole(userRole))) return true;
   if (superAdmin && (allowed.includes("super_admin") || allowed.includes("admin"))) return true;
-  return opdAdmin && allowed.includes("admin");
+  return (opdAdmin || verifikatorBkd) && allowed.includes("admin");
 }
 
-export function roleAccessLabel(role: Role, opdAdmin = false, superAdmin = false) {
+export function roleAccessLabel(role: Role, opdAdmin = false, superAdmin = false, verifikatorBkd = false) {
   const value = coerceRole(role);
-  if (value === "personal" && superAdmin && opdAdmin) return "Personal · Super Admin · Admin OPD";
-  if (value === "personal" && superAdmin) return "Personal · Super Admin";
-  if (value === "personal" && opdAdmin) return "Personal · Admin OPD";
+  if (value === "personal" && (superAdmin || opdAdmin || verifikatorBkd)) {
+    const labels = ["Personal"];
+    if (superAdmin) labels.push("Super Admin");
+    if (opdAdmin) labels.push("Admin OPD");
+    if (verifikatorBkd) labels.push("Verifikator BKD");
+    return labels.join(" · ");
+  }
   return roleLabel[value];
 }
 

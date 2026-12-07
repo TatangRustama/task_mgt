@@ -59,6 +59,7 @@ export async function GET(request: Request) {
       role: true,
       opdAdmin: true,
       superAdmin: true,
+      verifikatorBkd: true,
       createdAt: true,
       opdUnit: { select: { id: true, name: true } },
       pegawai: { select: { nik: true, nip: true } },
