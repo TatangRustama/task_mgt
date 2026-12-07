@@ -27,7 +27,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const { id } = await params;
   const existing = await prisma.user.findUnique({
     where: { id },
-    select: { id: true, role: true, opdAdmin: true, superAdmin: true, email: true, jabatan: true },
+    select: { id: true, role: true, opdAdmin: true, superAdmin: true, verifikatorBkd: true, email: true, jabatan: true },
   });
   if (!existing) {
     return NextResponse.json({ error: "Pengguna tidak ditemukan" }, { status: 404 });
@@ -39,6 +39,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const loginId = String(body.username || body.nip || "").trim();
   const opdAdmin = role === "personal" && Boolean(body.opdAdmin);
   const superAdmin = role === "personal" && Boolean(body.superAdmin);
+  const verifikatorBkd = role === "personal" && Boolean(body.verifikatorBkd);
   const requestedUnitId = String(body.opdUnitId || "").trim();
 
   if (!name) {
@@ -87,6 +88,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         role,
         opdAdmin,
         superAdmin,
+        verifikatorBkd,
         ...(opdUnitId !== undefined ? { opdUnitId } : {}),
         nip: credentials.nip,
         email,

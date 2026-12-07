@@ -66,6 +66,11 @@ enum PenugasanJenis {
   plh
 }
 
+enum AtasanMode {
+  otomatis
+  manual
+}
+
 model Instansi {
   id        String   @id @default(cuid())
   name      String
@@ -87,12 +92,18 @@ model Unit {
   statusUnor          String?
   perangkatDaerahId   String?
   perangkatDaerahNama String?
+  atasanMode          AtasanMode @default(otomatis)
+  manualAtasanUnitId  String?
+  manualAtasanUpdatedById String?
+  manualAtasanUpdatedAt DateTime?
   syncedAt            DateTime?
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
   instansi            Instansi  @relation(fields: [instansiId], references: [id], onDelete: Cascade)
   parent              Unit?     @relation("UnitHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
   children            Unit[]    @relation("UnitHierarchy")
+  manualAtasanUnit    Unit?     @relation("UnitManualAtasan", fields: [manualAtasanUnitId], references: [id], onDelete: SetNull)
+  manualAtasanChildren Unit[]   @relation("UnitManualAtasan")
   pimpinan            User?     @relation("UnitPimpinan", fields: [pimpinanId], references: [id])
   users               User[]    @relation("UnitMembers")
   opdAdmins           User[]    @relation("UserOpdScope")
@@ -102,6 +113,7 @@ model Unit {
 
   @@index([instansiId])
   @@index([parentId])
+  @@index([manualAtasanUnitId])
   @@index([perangkatDaerahId])
 }
 
@@ -114,6 +126,7 @@ model User {
   role          Role      @default(personal)
   opdAdmin      Boolean   @default(false)
   superAdmin    Boolean   @default(false)
+  verifikatorBkd Boolean  @default(false)
   opdUnitId     String?
   jabatan       Jabatan?
   unitId        String?

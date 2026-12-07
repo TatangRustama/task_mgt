@@ -23,8 +23,12 @@ function adminConsoleAllowed(
   pathname: string,
   opdAdmin: boolean,
   superAdmin: boolean,
+  verifikatorBkd: boolean,
 ) {
   if (isSuperAdmin(role) || superAdmin) return true;
+  if (verifikatorBkd && (pathname.startsWith("/admin/unit") || pathname.startsWith("/admin/pegawai"))) {
+    return true;
+  }
   if (!isAppAdmin(role) && !opdAdmin) return false;
   return (
     pathname.startsWith("/admin/pegawai") ||
@@ -52,10 +56,11 @@ export const proxy = auth(async (request) => {
   let role = coerceRole(sessionUser.role);
   let opdAdmin = Boolean(sessionUser.opdAdmin);
   let superAdmin = Boolean(sessionUser.superAdmin);
+  let verifikatorBkd = Boolean(sessionUser.verifikatorBkd);
   if (sessionUser.id) {
     const row = await prisma.user.findUnique({
       where: { id: sessionUser.id },
-      select: { role: true, opdAdmin: true, superAdmin: true, deletedAt: true },
+      select: { role: true, opdAdmin: true, superAdmin: true, verifikatorBkd: true, deletedAt: true },
     });
     if (!row || row.deletedAt) {
       return redirectToPath(request, "/login");
@@ -63,6 +68,7 @@ export const proxy = auth(async (request) => {
     role = coerceRole(row.role);
     opdAdmin = row.opdAdmin;
     superAdmin = row.superAdmin;
+    verifikatorBkd = row.verifikatorBkd;
   }
   const home = defaultHomePath(role);
 
@@ -70,11 +76,14 @@ export const proxy = auth(async (request) => {
     return redirectToPath(request, home);
   }
 
-  if (pathname.startsWith("/dashboard") && !canAccessAdminConsole(role, opdAdmin, superAdmin)) {
+  if (pathname.startsWith("/dashboard") && !canAccessAdminConsole(role, opdAdmin, superAdmin, verifikatorBkd)) {
     return redirectToPath(request, home);
   }
 
-  if ((pathname === "/admin" || pathname.startsWith("/admin/")) && !adminConsoleAllowed(role, pathname, opdAdmin, superAdmin)) {
+  if (
+    (pathname === "/admin" || pathname.startsWith("/admin/")) &&
+    !adminConsoleAllowed(role, pathname, opdAdmin, superAdmin, verifikatorBkd)
+  ) {
     return redirectToPath(request, home);
   }
 

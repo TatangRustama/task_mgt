@@ -30,14 +30,22 @@ export default async function DashboardLayout({ children }: { children: ReactNod
         ? `${pegawaiIdentity} · Super Admin`
         : user.opdAdmin
           ? `${pegawaiIdentity} · Admin OPD`
-          : pegawaiIdentity;
+          : user.verifikatorBkd
+            ? `${pegawaiIdentity} · Verifikator BKD`
+            : pegawaiIdentity;
 
   return (
     <SidebarStateProvider>
     <div className="min-h-screen bg-surface-container-high print:bg-white">
       <Header userName={user.name} identity={identity} />
-      <SideNav role={user.role} isLeader={isLeader} opdAdmin={user.opdAdmin} superAdmin={user.superAdmin} />
-      <AppContent keepFooter={isPersonal(user.role) && (user.opdAdmin || user.superAdmin)}>
+      <SideNav
+        role={user.role}
+        isLeader={isLeader}
+        opdAdmin={user.opdAdmin}
+        superAdmin={user.superAdmin}
+        verifikatorBkd={user.verifikatorBkd}
+      />
+      <AppContent keepFooter={isPersonal(user.role) && (user.opdAdmin || user.superAdmin || user.verifikatorBkd)}>
         {activeScope && scopes.length > 1 ? (
           <JabatanSwitcher
             scopes={scopes.map((scope) => ({ id: scope.id, label: scope.label }))}
@@ -46,7 +54,13 @@ export default async function DashboardLayout({ children }: { children: ReactNod
         ) : null}
         {children}
       </AppContent>
-      <BottomNav role={user.role} isLeader={isLeader} opdAdmin={user.opdAdmin} superAdmin={user.superAdmin} />
+      <BottomNav
+        role={user.role}
+        isLeader={isLeader}
+        opdAdmin={user.opdAdmin}
+        superAdmin={user.superAdmin}
+        verifikatorBkd={user.verifikatorBkd}
+      />
       {canCreateMandiri ? <MandiriCreateControl /> : null}
       {canCreateMandiri ? <EnablePushNotifications /> : null}
     </div>

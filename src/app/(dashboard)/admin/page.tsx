@@ -25,6 +25,7 @@ type UserRow = {
   role: UserRole;
   opdAdmin?: boolean;
   superAdmin?: boolean;
+  verifikatorBkd?: boolean;
   opdUnit?: { id: string; name: string } | null;
   pegawai?: { nik: string | null; nip: string | null } | null;
 };
@@ -175,7 +176,7 @@ export default function AdminPage() {
                 >
                   <p className="font-medium text-on-surface">{user.name}</p>
                   <p className="text-on-surface-variant">
-                    {roleAccessLabel(user.role, user.opdAdmin, user.superAdmin)}
+                    {roleAccessLabel(user.role, user.opdAdmin, user.superAdmin, user.verifikatorBkd)}
                     {user.opdAdmin && !user.superAdmin && user.opdUnit?.name ? ` · ${user.opdUnit.name}` : ""} · {loginId(user)}
                   </p>
                 </button>

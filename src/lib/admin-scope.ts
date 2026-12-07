@@ -42,8 +42,10 @@ const loadAdminScope = cache(async (role: Role, unitId: string): Promise<AdminSc
   };
 });
 
-export async function getAdminScope(user: Pick<SessionUser, "id" | "role" | "unitId" | "opdAdmin" | "superAdmin">) {
-  if (hasSuperAdminAccess(user)) {
+export async function getAdminScope(
+  user: Pick<SessionUser, "id" | "role" | "unitId" | "opdAdmin" | "superAdmin" | "verifikatorBkd">,
+) {
+  if (hasSuperAdminAccess(user) || user.verifikatorBkd) {
     return { unrestricted: true, rootUnitId: null, unitIds: [] } satisfies AdminScope;
   }
   if (isAppAdmin(user.role)) {

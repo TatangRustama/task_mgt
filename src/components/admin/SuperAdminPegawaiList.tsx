@@ -69,9 +69,11 @@ function activeFilterCount(filters: PegawaiFilters) {
 export function SuperAdminPegawaiList({
   subtitle = "Seluruh data pegawai. Saring berdasarkan nama, NIP/NIK, pangkat/golongan, jenis pegawai, dan unit organisasi.",
   allowAsn = true,
+  canMutatePegawai = true,
 }: {
   subtitle?: string;
   allowAsn?: boolean;
+  canMutatePegawai?: boolean;
 }) {
   const [rows, setRows] = useState<PegawaiRow[]>([]);
   const [total, setTotal] = useState(0);
@@ -310,6 +312,7 @@ export function SuperAdminPegawaiList({
           if (!open) setSelectedId(null);
         }}
         canSync={allowAsn}
+        canMutatePegawai={canMutatePegawai}
         onChanged={(text) => {
           setMessageError(false);
           setMessage(text);

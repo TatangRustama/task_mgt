@@ -8,6 +8,7 @@ declare module "next-auth" {
       role: Role;
       opdAdmin: boolean;
       superAdmin: boolean;
+      verifikatorBkd: boolean;
       jabatan: Jabatan | null;
       unitId: string | null;
       nip: string;
@@ -18,6 +19,7 @@ declare module "next-auth" {
     role: Role;
     opdAdmin: boolean;
     superAdmin: boolean;
+    verifikatorBkd: boolean;
     jabatan: Jabatan | null;
     unitId: string | null;
     nip: string;
@@ -30,6 +32,7 @@ declare module "next-auth/jwt" {
     role: Role;
     opdAdmin: boolean;
     superAdmin: boolean;
+    verifikatorBkd: boolean;
     jabatan: Jabatan | null;
     unitId: string | null;
     nip: string;

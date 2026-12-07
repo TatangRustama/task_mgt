@@ -124,6 +124,7 @@ export type AuthUserPayload = {
   role: Role;
   opdAdmin: boolean;
   superAdmin: boolean;
+  verifikatorBkd: boolean;
   jabatan: Jabatan | null;
   unitId: string | null;
   nip: string;
@@ -156,6 +157,7 @@ export async function authenticateCredentials(
       role: user.role,
       opdAdmin: user.opdAdmin,
       superAdmin: user.superAdmin,
+      verifikatorBkd: user.verifikatorBkd,
       jabatan: user.jabatan,
       unitId: user.unitId,
       nip: user.nip,
